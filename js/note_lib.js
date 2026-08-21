@@ -1,27 +1,27 @@
-var products = [
+var notes = [
   {
-    name: 'Numerical Analysis, High Performance Computing, Quantum Computing',
+    name: 'Numerical Analysis · High-Performance Computing · Quantum Computing',
     link: 'cs/numericalAnaylsis.pdf',
     properties: [
       { name: 'Computer Science', value: 'High Performance' }
     ]
   },
   {
-    name: 'Machine Learning, Neural Network, Deep Learning, Reinforcement Learning',
+    name: 'Machine Learning · Neural Networks · Deep Learning · Reinforcement Learning',
     link: 'cs/machineLearning.pdf',
     properties: [
       { name: 'Computer Science', value: 'Machine Learning' }
     ]
   },
   {
-    name: 'Deep Learning, Convolutional Neural Networks, Recurrent Neural Networks (notebook)',
+    name: 'Deep Learning · Convolutional Neural Networks · Recurrent Neural Networks (notebook)',
     link: 'cs/deepLearn.html',
     properties: [
       { name: 'Computer Science', value: 'Machine Learning' }
     ]
   },
   {
-    name: 'Big Data Machine Learning, Distributed Machine Learning, Parallel Machine Learning (notebook)',
+    name: 'Big Data · Distributed · Parallel Machine Learning (notebook)',
     link: 'cs/bigLearn.html',
     properties: [
       { name: 'Computer Science', value: 'High Performance' },
@@ -29,7 +29,7 @@ var products = [
     ]
   },
   {
-    name: 'Computational Finance, Derivatives, Statistics, Time Series, Trading Strategies',
+    name: 'Computational Finance · Derivatives · Statistics & Time Series · Trading Strategies',
     link: 'finance/computeFinance.pdf',
     properties: [
       { name: 'Mathematics', value: 'stats/Probability' }
