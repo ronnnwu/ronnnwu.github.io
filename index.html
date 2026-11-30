@@ -4,21 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ron Wu</title>
-<meta name="description" content="Ron Wu: ML and data infrastructure engineer moving into robotics. Robot project, work highlights, and graduate notes in mathematics, physics and computer science.">
+<meta name="description" content="Ron Wu: ML and data infrastructure engineer. Current robotics project, work highlights, and graduate notes in mathematics, physics and computer science.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
 :root {
   --bg: #f3f8f9; --panel: #ffffff; --ink: #10262e; --muted: #557079; --line: #d3e3e7;
   --accent: #0d7c9a; --chip: #e5f1f4;
-  --math: #6a4fd6; --phys: #d2453a; --cs: #0d7c9a; --fin: #1f9d55;
+  --math: #6a4fd6; --phys: #1f9d55; --cs: #0d7c9a; --fin: #c2703a;
   --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
   --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #0b1a1f; --panel: #10252c; --ink: #e4f1f4; --muted: #8fb0b9; --line: #1f3d46; --accent: #4cc3e0; --chip: #163640; --math: #a08cf0; --phys: #f07a6e; --cs: #4cc3e0; --fin: #4fd08a; color-scheme: dark; }
+  :root:not([data-theme="light"]) { --bg: #0b1a1f; --panel: #10252c; --ink: #e4f1f4; --muted: #8fb0b9; --line: #1f3d46; --accent: #4cc3e0; --chip: #163640; --math: #a08cf0; --phys: #4fd08a; --cs: #4cc3e0; --fin: #e8a070; color-scheme: dark; }
 }
-:root[data-theme="dark"] { --bg: #0b1a1f; --panel: #10252c; --ink: #e4f1f4; --muted: #8fb0b9; --line: #1f3d46; --accent: #4cc3e0; --chip: #163640; --math: #a08cf0; --phys: #f07a6e; --cs: #4cc3e0; --fin: #4fd08a; color-scheme: dark; }
+:root[data-theme="dark"] { --bg: #0b1a1f; --panel: #10252c; --ink: #e4f1f4; --muted: #8fb0b9; --line: #1f3d46; --accent: #4cc3e0; --chip: #163640; --math: #a08cf0; --phys: #4fd08a; --cs: #4cc3e0; --fin: #e8a070; color-scheme: dark; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
 .wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
@@ -72,7 +72,7 @@ footer { padding: 30px 0 40px; color: var(--muted); font-size: 0.85rem; }
 
   <header class="hero">
     <h1>Ron Wu</h1>
-    <p class="role">ML and data infrastructure engineer, moving into robotics. I put models into reliable production: inference, feedback pipelines, experimentation and monitoring. Background in mathematics and physics (NYU Courant, Columbia).</p>
+    <p class="role">ML and data infrastructure engineer. I put models into reliable production: inference, feedback pipelines, experimentation and monitoring. Background in mathematics and physics (NYU Courant, Columbia). Currently building a multi-arm robotics project in simulation.</p>
     <div class="links">
       <a class="pill" href="https://www.linkedin.com/in/ronnnwu">LinkedIn</a>
       <a class="pill" href="https://github.com/ronnnwu">GitHub</a>
@@ -82,7 +82,7 @@ footer { padding: 30px 0 40px; color: var(--muted); font-size: 0.85rem; }
   </header>
 
   <section id="robot">
-    <p class="label">Robotics project</p>
+    <p class="label">Current project</p>
     <div class="feature">
       <video src="robot/cocarry_on.mp4" muted loop playsinline autoplay preload="metadata" aria-label="MuJoCo simulation: two Franka Panda arms carry a ball on a two-board tray through gusty wind"></video>
       <div>
@@ -112,14 +112,14 @@ footer { padding: 30px 0 40px; color: var(--muted); font-size: 0.85rem; }
         <p>Built the engineering for end-to-end monitoring: execution dashboards, model-performance reports and alerts. The pilot caught 15 major issues.</p>
       </div>
       <div class="card">
-        <p class="where">Capital One</p>
-        <h3>A GenAI template agent</h3>
-        <p>Built the proof of concept alone and took it to production with the team: a Claude agent drafts email templates and checks them against policy with rules, an LLM judge and RAG.</p>
-      </div>
-      <div class="card">
         <p class="where">Wayfair · 2020 – 2021</p>
         <h3>Product matching at scale</h3>
         <p>Inference and routing for competitor price matching, with human review of model-scored pairs and an active-learning loop back into training.</p>
+      </div>
+      <div class="card">
+        <p class="where">Morgan Stanley · 2019 – 2020</p>
+        <h3>An assistant for financial advisors</h3>
+        <p>NLP pipelines (embeddings, topic modeling) and a conversational assistant with OCR and document search, used by 100+ financial advisors in Wealth Management.</p>
       </div>
     </div>
   </section>
