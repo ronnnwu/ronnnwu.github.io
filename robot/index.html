@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot Dream Team · Ron Wu</title>
+<meta name="description" content="Two Franka Panda arms carry a ball on a two-board tray through gusty wind in MuJoCo: controller, rules and benchmark levels.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: level switch on top; big top-view course (A → B) with a side cross-section and live numbers beside it. */
+:root {
+  --bg: #f3f8f9; --panel: #ffffff; --ink: #10262e; --muted: #557079; --line: #d3e3e7;
+  --accent: #0d7c9a; --chip: #e5f1f4; --floor: #eaf1f2; --rail: #9fb3b9;
+  --robot: #5b6b73; --board-a: #2f7fe0; --board-b: #e8c02c; --ball: #f07222; --wind: #0d7c9a; --goal: #d2453a;
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0b1a1f; --panel: #10252c; --ink: #e4f1f4; --muted: #8fb0b9; --line: #1f3d46; --accent: #4cc3e0; --chip: #163640; --floor: #0f2229; --rail: #4c6a73; --robot: #a9bcc2; --wind: #4cc3e0; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0b1a1f; --panel: #10252c; --ink: #e4f1f4; --muted: #8fb0b9; --line: #1f3d46; --accent: #4cc3e0; --chip: #163640; --floor: #0f2229; --rail: #4c6a73; --robot: #a9bcc2; --wind: #4cc3e0; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 24px 48px; display: grid; gap: 18px; }
+h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+h1 { font-size: clamp(1.7rem, 4.2vw, 2.4rem); }
+h2 { font-size: 0.8rem; font-family: var(--font-body); font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.sub { color: var(--muted); max-width: 70ch; margin: 6px 0 0; }
+.levels { display: flex; flex-wrap: wrap; gap: 8px; }
+.levels button { font: 500 0.9rem var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 999px; padding: 7px 14px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
+.levels button b { font-family: var(--font-mono); font-weight: 500; color: var(--accent); }
+.levels button[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.levels button[aria-pressed="true"] b { color: var(--bg); }
+.levels button:focus-visible, .play:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 10px; min-width: 0; }
+canvas { width: 100%; display: block; border-radius: 8px; }
+#top { aspect-ratio: 2.3 / 1; max-width: 100%; }
+#side { aspect-ratio: 1.5 / 1; max-width: 100%; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.play { font: 500 0.85rem var(--font-body); background: var(--chip); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; cursor: pointer; }
+#desc { margin: 0; font-size: 0.95rem; }
+.stats { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 0; font-size: 0.9rem; }
+.stats dt { color: var(--muted); }
+.stats dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; text-align: right; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.note { font: 0.8rem var(--font-mono); color: var(--muted); margin: 0; }
+.vids { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.vids video { width: 100%; max-width: 100%; aspect-ratio: 16 / 9; display: block; border-radius: 8px; background: #0b1a1f; }
+.verdict { font: 500 0.8rem var(--font-mono); padding: 4px 10px; border-radius: 999px; justify-self: start; }
+.good { color: #1f9d55; background: color-mix(in srgb, #1f9d55 16%, transparent); }
+.bad { color: var(--goal); background: color-mix(in srgb, var(--goal) 16%, transparent); }
+.vp { margin: 0; color: var(--muted); font-size: 0.92rem; }
+.crumb { font-size: 0.9rem; } .crumb a { color: var(--accent); text-decoration: none; } .crumb a:hover { text-decoration: underline; }
+.kicker { margin: 0 0 4px; font: 500 0.8rem var(--font-mono); color: var(--accent); }
+@media (max-width: 860px) { .grid, .vids { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="crumb"><a href="../">← Ron Wu</a> · <a href="../#notes">Notes</a></nav>
+  <div>
+    <p class="kicker">Robot Dream Team · cooperative multi-arm manipulation in MuJoCo</p>
+    <h1>Two robots, one tray: wind and a moving goal</h1>
+    <p class="sub">Each robot grips one kickboard. Together the two boards make a tray, and the ball sits on the seam. Rules: hands never touch the ball; the ball never touches the robots or the ground; the boards stay pressed together (gap under 5 mm, so the ball can't sit in a groove; one board may be a little ahead, and they may fold up to 5° along the seam); the tray may walk at an angle; carry it from A to the goal at B. Pick a level to see what changes.</p>
+  </div>
+
+  <div class="levels" role="group" aria-label="Difficulty level">
+    <button id="lv1" data-l="1"><b>L1</b>Slide on table</button>
+    <button id="lv2" data-l="2"><b>L2</b>Lift and carry</button>
+    <button id="lv3" data-l="3"><b>L3</b>Steady wind</button>
+    <button id="lv4" data-l="4"><b>L4</b>Gusty wind</button>
+    <button id="lv5" data-l="5"><b>L5</b>Moving goal + wind</button>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <div class="row"><h2>Top view · A → B</h2><button class="play" id="play">Pause</button></div>
+      <canvas id="top" aria-label="Top view of the course: two robots on rails carry a two-board tray with a ball from A to B, with wind streaks and a goal"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--board-a)"></i>Board of robot 1</span>
+        <span><i style="background:var(--board-b)"></i>Board of robot 2</span>
+        <span><i style="background:var(--ball); border-radius:50%"></i>Ball (Ø 13 cm, 30 g)</span>
+        <span><i style="background:var(--wind)"></i>Wind streaks</span>
+        <span><i style="background:var(--goal)"></i>Goal</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Cross-section · looking along the course</h2>
+      <canvas id="side" aria-label="Side cross-section: the two grippers tilt the tray into the wind so the ball stays on the seam"></canvas>
+      <p id="desc"></p>
+      <dl class="stats">
+        <dt>Wind</dt><dd id="sWind">–</dd>
+        <dt>Push on the ball</dt><dd id="sForce">–</dd>
+        <dt>Tilt needed / actual</dt><dd id="sTilt">–</dd>
+        <dt>Gap between boards (max 5 mm)</dt><dd id="sGap">–</dd>
+        <dt>Board 2 ahead of board 1</dt><dd id="sStag">–</dd>
+        <dt>Fold between boards (max 5°)</dt><dd id="sFold">–</dd>
+        <dt>Heading vs. straight ahead</dt><dd id="sHead">–</dd>
+        <dt>Goal offset</dt><dd id="sGoal">–</dd>
+      </dl>
+      <p class="note">Push = ½·ρ·C<sub>d</sub>·A·v² on the ball. Tilt needed = atan(push / ball weight). Concept animation, not a simulator render.</p>
+    </div>
+  </div>
+
+  <div>
+    <h2>Stage 1 · one robot, one board · MuJoCo simulation</h2>
+    <p class="sub">A Franka Panda grips one kickboard by its edge and walks its rail forward, back, then a quick jolt. A small ball (Ø 8 cm, 20 g) sits on the board. Gusty wind blows on the ball: 1.2–3.8 m/s, direction swinging over time, push = ½·ρ·C<sub>d</sub>·A·v². In the video, the blue arrows above the ball and the top-view inset show where it blows; the box shows its speed and the push. Same route and same wind in both videos; the only difference is the wrist.</p>
+  </div>
+  <div class="vids">
+    <div class="panel">
+      <video src="balance_on.mp4" controls muted loop playsinline autoplay preload="metadata"></video>
+      <span class="verdict good">Balancing · ball stayed on 14 s</span>
+      <p class="vp">Wrist tilts the board under the ball: slope = K<sub>p</sub>·offset + K<sub>d</sub>·velocity + K<sub>i</sub>·∫offset (the I term leans into a steady wind), plus a lean of −a/g when the rail speeds up. Farthest the ball got from its aim point: 3.4 cm.</p>
+    </div>
+    <div class="panel">
+      <video src="balance_off.mp4" controls muted loop playsinline autoplay preload="metadata"></video>
+      <span class="verdict bad">Board kept flat · ball fell at 0.9 s</span>
+      <p class="vp">Same route and wind, the wrist holds the board level. The wind rolls the ball off before the robot even starts walking.</p>
+    </div>
+  </div>
+  <p class="note">Rules checked every step: the ball may touch only the board (any contact with the robot or the floor ends the run). Grip simplified: the board is fixed between the fingers. Balancing here is a hand-written controller; RL would learn this later.</p>
+
+  <div>
+    <h2>Stage 2 · two robots, two boards, one ball · MuJoCo simulation</h2>
+    <p class="sub">Two Pandas face each other on parallel rails. Each grips one kickboard by its long outer edge; the boards meet in the middle (planned gap 1.5 mm, rule ≤ 5 mm) and the big ball (Ø 13.3 cm, 30 g) sits on the seam. Same route and the same gusty wind (1.2–3.8 m/s, building up over the first 1.5 s) in both videos.</p>
+  </div>
+  <div class="vids">
+    <div class="panel">
+      <video src="cocarry_on.mp4" controls muted loop playsinline autoplay preload="metadata"></video>
+      <span class="verdict good">Tray balancing · ball stayed on 14 s</span>
+      <p class="vp">Both robots move as one rigid tray: the tilt comes from the ball's offset (PID), a lean of −a/g when the rails speed up, and a lean into the measured wind push. Ball at most 1.7 cm from the seam center; gap 0.9–1.5 mm; fold under 0.8°.</p>
+    </div>
+    <div class="panel">
+      <video src="cocarry_off.mp4" controls muted loop playsinline autoplay preload="metadata"></video>
+      <span class="verdict bad">Tray kept flat · ball fell at 1.8 s</span>
+      <p class="vp">Same route and wind, tray held level. The wind rolls the ball off before the robots start walking.</p>
+    </div>
+  </div>
+  <p class="note">Simplified: perfect grip (each board fixed between its fingers) and one shared, hand-written controller that sees the ball for both robots, like a shared camera. Next: the RL version, where each robot only sees its own observations. First try had the boards turned the other way (tray 10 cm deep along the wind, less than the ball): the ball rolled off in 1.1 s, which is why each robot now grips a long edge.</p>
+</div>
+
+<script>
+(() => {
+  const DESC = {
+    1: "Boards stay on the table. The robots squeeze them together and slide the tray to B. No wind.",
+    2: "The robots lift the tray and carry it. They must keep it level and keep the seam closed.",
+    3: "A steady side wind pushes the ball. The robots tilt the tray into the wind: the downwind robot lifts its board a little higher.",
+    4: "Gusts change strength and direction. The tilt lags behind the wind, so the ball slides on the seam and the robots must react.",
+    5: "The goal moves along the finish line, with gusty wind. The team steers the tray sideways while it walks.",
+  };
+  // World units: meters. x along the course (A → B), y across it.
+  const COURSE = { x0: 0.15, x1: 2.25, half: 0.42, rail: 0.56, len: 2.45 };
+  const BOARD = { along: 0.15, across: 0.10 };
+  // Rule (Ron): the two boards must stay pressed together, with no gap. A gap would cradle the ball and
+  // make the task easy. One board may sit a little ahead of the other. Both views use these numbers.
+  const MAX_GAP = 0.005;                       // m: wider than this breaks the rule
+  function gapAt(tt) { return 0.0015 + 0.001 * Math.sin(tt * 1.3) + 0.0008 * Math.sin(tt * 3.1); }   // 0–3.3 mm
+  function stagger(tt) {                       // m: how far board 2 is ahead of board 1
+    if (level === 1) return 0.004 * Math.sin(tt * 0.7);
+    return 0.016 * Math.sin(tt * 0.6) + 0.006 * Math.sin(tt * 1.7 + 0.5);
+  }
+  // Ron: the tray may walk at an angle (heading), and the two boards may fold a little along the seam
+  // (a shallow V), as long as the seam stays closed. Fold is capped: a deep V is a groove that cradles the ball.
+  const MAX_FOLD = 5 * Math.PI / 180;
+  function heading(tt, goalOff) {
+    if (level === 1) return 0;
+    return 0.16 * Math.sin(tt * 0.45) + (level === 5 ? 0.9 * goalOff : 0);
+  }
+  function fold(tt) { return level === 1 ? 0 : 0.6 * MAX_FOLD * Math.sin(tt * 0.9 + 0.3); }
+  const BALL_R = 0.0667, BALL_M = 0.03, RHO = 1.2, CD = 0.47, G = 9.81;
+  const AREA = Math.PI * BALL_R * BALL_R;
+  const TRIP = 11, PAUSE = 1.4;
+
+  const topC = document.getElementById("top"), sideC = document.getElementById("side");
+  const tctx = topC.getContext("2d"), sctx = sideC.getContext("2d");
+  let level = 3, t = 0, playing = true, last = null;
+  let tiltAct = 0, ballOff = 0, trayY = 0;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let C = {};
+  const readColors = () => { for (const k of ["bg","panel","ink","muted","line","accent","floor","rail","robot","board-a","board-b","ball","wind","goal"]) C[k] = css("--" + k); };
+
+  // Particles for wind streaks.
+  const P = Array.from({ length: 70 }, () => ({ x: Math.random() * COURSE.len, y: (Math.random() * 2 - 1) * 0.62, a: Math.random() }));
+
+  function wind(tt) {
+    if (level < 3) return { vx: 0, vy: 0 };
+    if (level === 3) return { vx: 0.4, vy: 3.0 };          // steady, mostly across the course
+    const s = 3.2 + 1.6 * Math.sin(tt * 0.9) + 0.8 * Math.sin(tt * 2.3 + 1);
+    const dir = Math.PI / 2 + 1.1 * Math.sin(tt * 0.45) + 0.5 * Math.sin(tt * 1.3 + 2);
+    return { vx: s * Math.cos(dir), vy: s * Math.sin(dir) };
+  }
+  function goalY(tt) { return level === 5 ? 0.22 * Math.sin(tt * 0.55) + 0.08 * Math.sin(tt * 1.7) : 0; }
+
+  function fit(c) {
+    const r = c.getBoundingClientRect(), d = devicePixelRatio || 1;
+    c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
+    c.getContext("2d").setTransform(d, 0, 0, d, 0, 0);
+    return { w: r.width, h: r.height };
+  }
+
+  function arm(ctx, bx, by, tx, ty, L, color, width) {
+    const dx = tx - bx, dy = ty - by, d = Math.min(Math.hypot(dx, dy), 2 * L - 1e-3);
+    const a = Math.atan2(dy, dx), k = Math.acos(d / (2 * L));
+    const ex = bx + L * Math.cos(a - k), ey = by + L * Math.sin(a - k);
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ex, ey); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(ex, ey, width * 0.7, 0, 7); ctx.fill();
+  }
+
+  function drawTop(state) {
+    const { w, h } = fit(topC), ctx = tctx;
+    const s = Math.min(w / COURSE.len, h / 1.4), ox = (w - COURSE.len * s) / 2, oy = h / 2;
+    const X = x => ox + x * s, Y = y => oy + y * s;
+    ctx.fillStyle = C.floor; ctx.fillRect(0, 0, w, h);
+    // course area + start / finish lines
+    ctx.strokeStyle = C.line; ctx.lineWidth = 1; ctx.setLineDash([5, 5]);
+    ctx.strokeRect(X(COURSE.x0), Y(-COURSE.half), (COURSE.x1 - COURSE.x0) * s, 2 * COURSE.half * s);
+    ctx.setLineDash([]);
+    ctx.fillStyle = C.muted; ctx.font = `600 ${Math.max(11, s * 0.06)}px ${css("--font-mono")}`;
+    ctx.textAlign = "center"; ctx.fillText("A", X(COURSE.x0), Y(-COURSE.half) - 6); ctx.fillText("B", X(COURSE.x1), Y(-COURSE.half) - 6);
+    ctx.strokeStyle = C.goal; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(COURSE.x1), Y(-COURSE.half)); ctx.lineTo(X(COURSE.x1), Y(COURSE.half)); ctx.stroke();
+    // goal: a small frame on the finish line, plus its path when it moves
+    const gy = state.goal;
+    if (level === 5) {
+      ctx.strokeStyle = C.goal; ctx.globalAlpha = 0.35; ctx.setLineDash([3, 4]); ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.moveTo(X(COURSE.x1 + 0.04), Y(-0.3)); ctx.lineTo(X(COURSE.x1 + 0.04), Y(0.3)); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+    }
+    ctx.strokeStyle = C.goal; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(X(COURSE.x1 - 0.02), Y(gy - 0.11)); ctx.lineTo(X(COURSE.x1 + 0.07), Y(gy - 0.11));
+    ctx.lineTo(X(COURSE.x1 + 0.07), Y(gy + 0.11)); ctx.lineTo(X(COURSE.x1 - 0.02), Y(gy + 0.11)); ctx.stroke();
+    // rails
+    ctx.fillStyle = C.rail;
+    for (const ry of [-COURSE.rail, COURSE.rail]) ctx.fillRect(X(0.05), Y(ry) - 3, (COURSE.len - 0.1) * s, 6);
+    // wind streaks
+    const wv = state.wind, sp = Math.hypot(wv.vx, wv.vy);
+    if (sp > 0.01) {
+      ctx.strokeStyle = C.wind; ctx.lineWidth = 1.6; ctx.lineCap = "round";
+      for (const p of P) {
+        ctx.globalAlpha = 0.25 + 0.5 * p.a;
+        const k = 0.035 * (0.6 + p.a);
+        ctx.beginPath(); ctx.moveTo(X(p.x), Y(p.y)); ctx.lineTo(X(p.x - wv.vx * k), Y(p.y - wv.vy * k)); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+      // wind gauge
+      const gx = 34, gy2 = 34, ux = wv.vx / sp, uy = wv.vy / sp, Lg = 12 + sp * 4;
+      ctx.fillStyle = C.panel; ctx.strokeStyle = C.line; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(gx, gy2, 26, 0, 7); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = C.wind; ctx.fillStyle = C.wind; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(gx - ux * Lg / 2, gy2 - uy * Lg / 2); ctx.lineTo(gx + ux * Lg / 2, gy2 + uy * Lg / 2); ctx.stroke();
+      const hx = gx + ux * Lg / 2, hy = gy2 + uy * Lg / 2;
+      ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx - ux * 7 - uy * 5, hy - uy * 7 + ux * 5); ctx.lineTo(hx - ux * 7 + uy * 5, hy - uy * 7 - ux * 5); ctx.fill();
+      ctx.fillStyle = C.ink; ctx.font = `500 11px ${css("--font-mono")}`; ctx.textAlign = "left";
+      ctx.fillText(`wind ${sp.toFixed(1)} m/s`, 66, 38);
+    }
+    // tray, robots, ball
+    const tx = state.x, ty = state.y;
+    const lift = level >= 2;
+    const st = state.stagger / 2, hd = state.heading;
+    if (lift) { // shadow under the lifted tray, turned with it
+      ctx.save(); ctx.translate(X(tx + 0.03), Y(ty + 0.03)); ctx.rotate(hd);
+      ctx.fillStyle = C.ink; ctx.globalAlpha = 0.12;
+      ctx.fillRect(-BOARD.along / 2 * s, -BOARD.across * s, BOARD.along * s, 2 * BOARD.across * s);
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+    const loc = (lx, ly) => [tx + lx * Math.cos(hd) - ly * Math.sin(hd), ty + lx * Math.sin(hd) + ly * Math.cos(hd)];
+    ctx.save(); ctx.translate(X(tx), Y(ty)); ctx.rotate(hd);
+    ctx.fillStyle = C["board-a"]; ctx.fillRect((-st - BOARD.along / 2) * s, (-state.gap / 2 - BOARD.across) * s, BOARD.along * s, BOARD.across * s);
+    ctx.fillStyle = C["board-b"]; ctx.fillRect((st - BOARD.along / 2) * s, (state.gap / 2) * s, BOARD.along * s, BOARD.across * s);
+    ctx.restore();
+    const L = (COURSE.rail - BOARD.across) * 0.62 * s;
+    for (const [side, by] of [[-1, -COURSE.rail], [1, COURSE.rail]]) {
+      const [gxw, gyw] = loc(side * st, side * (BOARD.across + state.gap / 2));
+      const bx = X(gxw - 0.05), gyp = Y(gyw);
+      arm(ctx, bx, Y(by), X(gxw), gyp, L, C.robot, Math.max(5, s * 0.03));
+      ctx.fillStyle = C.robot; ctx.fillRect(bx - s * 0.06, Y(by) - s * 0.05, s * 0.12, s * 0.1);
+      ctx.fillStyle = C.bg; ctx.font = `600 ${Math.max(10, s * 0.045)}px ${css("--font-mono")}`; ctx.textAlign = "center";
+      ctx.fillText(side < 0 ? "R1" : "R2", bx, Y(by) + s * 0.018);
+      ctx.fillStyle = C.ink; ctx.fillRect(X(gxw) - 5, gyp - 3, 10, 6);   // gripper on the board's outer edge
+    }
+    // ball
+    const bxp = X(tx), byp = Y(ty + Math.max(-0.02, Math.min(0.02, state.ballOff)));
+    ctx.fillStyle = C.ball; ctx.beginPath(); ctx.arc(bxp, byp, BALL_R * s, 0, 7); ctx.fill();
+    ctx.strokeStyle = C.bg; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(bxp, byp, BALL_R * s * 0.55, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+
+  function drawSide(state) {
+    const { w, h } = fit(sideC), ctx = sctx;
+    const s = w / 0.68, cx = w / 2, ground = h * 0.86;
+    ctx.fillStyle = C.floor; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = C.muted; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ground); ctx.lineTo(w, ground); ctx.stroke();
+    ctx.fillStyle = C.muted; ctx.font = `500 11px ${css("--font-mono")}`; ctx.textAlign = "left";
+    ctx.fillText("table", 8, ground + 14);
+    const lift = level >= 2 ? 0.16 : 0.007;
+    const th = state.tiltRad;              // tray angle (positive: R2 side up)
+    const pivotY = ground - lift * s;
+    const half = BOARD.across * s, thick = 0.0134 * s;
+    const ex = Math.cos(th), ey = -Math.sin(th);
+    // wind arrows (cross-course component)
+    const wy = state.wind.vy;
+    if (Math.abs(wy) > 0.05) {
+      ctx.strokeStyle = C.wind; ctx.fillStyle = C.wind; ctx.lineWidth = 2;
+      const dir = Math.sign(wy), len = 10 + Math.abs(wy) * 7;
+      for (let i = 0; i < 4; i++) {
+        const yy = pivotY - 0.03 * s - i * 0.045 * s, x0 = dir > 0 ? 14 : w - 14;
+        const off = ((t * 60 + i * 23) % 30) * dir;
+        ctx.beginPath(); ctx.moveTo(x0 + off, yy); ctx.lineTo(x0 + off + dir * len, yy); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x0 + off + dir * (len + 6), yy); ctx.lineTo(x0 + off + dir * len, yy - 4); ctx.lineTo(x0 + off + dir * len, yy + 4); ctx.fill();
+      }
+    }
+    // two separate boards pressed together (gap of a few mm at most); the ball rests on the flat surface
+    const g = state.gap / 2 * s, r = BALL_R * s;
+    const aL = th - state.fold / 2, aR = th + state.fold / 2;   // each board its own angle (shallow V when fold > 0)
+    ctx.save(); ctx.translate(cx, pivotY); ctx.rotate(-aL);
+    ctx.fillStyle = C["board-a"]; ctx.fillRect(-g - half, 0, half, thick);
+    ctx.restore();
+    ctx.save(); ctx.translate(cx, pivotY); ctx.rotate(-aR);
+    ctx.fillStyle = C["board-b"]; ctx.fillRect(g, 0, half, thick);
+    ctx.restore();
+    ctx.save(); ctx.translate(cx, pivotY); ctx.rotate(-th);
+    const off = Math.max(-0.02, Math.min(0.02, state.ballOff)) * s;   // no cradle: the tilt alone keeps it on
+    ctx.fillStyle = C.ball; ctx.beginPath(); ctx.arc(off, -r, r, 0, 7); ctx.fill();
+    ctx.restore();
+    // grippers + arms
+    for (const sgn of [-1, 1]) {
+      const a = sgn < 0 ? aL : aR;
+      const gx = cx + sgn * (half + g) * Math.cos(a), gy = pivotY - sgn * (half + g) * Math.sin(a);
+      ctx.strokeStyle = C.robot; ctx.lineWidth = 6; ctx.lineCap = "round";
+      // arm reaches in from the OUTSIDE and only holds the outer edge: nothing above the tray
+      ctx.beginPath(); ctx.moveTo(gx + sgn * 0.20 * s, 6); ctx.lineTo(gx + sgn * 0.11 * s, gy - 0.02 * s); ctx.lineTo(gx + sgn * 0.004 * s, gy); ctx.stroke();
+      ctx.fillStyle = C.ink; ctx.fillRect(gx - 4, gy - 5, 8, thick + 10);
+    }
+    // tilt label
+    const deg = th * 180 / Math.PI;
+    if (Math.abs(deg) > 0.3) {
+      ctx.fillStyle = C.ink; ctx.font = `500 12px ${css("--font-mono")}`; ctx.textAlign = "center";
+      ctx.fillText(`tilt ${Math.abs(deg).toFixed(1)}°`, cx, ground - 6);
+    }
+    ctx.fillStyle = C.muted; ctx.font = `500 11px ${css("--font-mono")}`;
+    ctx.textAlign = "left"; ctx.fillText("R1", 8, 18); ctx.textAlign = "right"; ctx.fillText("R2", w - 8, 18);
+  }
+
+  function step(dt) {
+    const cycle = TRIP + PAUSE, ph = t % cycle;
+    const f = Math.min(ph / TRIP, 1), e = f < 0.5 ? 2 * f * f : 1 - 2 * (1 - f) * (1 - f);
+    const x = COURSE.x0 + 0.08 + e * (COURSE.x1 - COURSE.x0 - 0.12);
+    const wv = wind(t);
+    const goal = goalY(t);
+    // steer toward the goal: more as the tray gets closer to B
+    trayY += (goal * Math.min(1, f * 1.4) - trayY) * Math.min(1, dt * 2.0);
+    if (level < 5) trayY *= (1 - Math.min(1, dt * 3));
+    const F = 0.5 * RHO * CD * AREA * wv.vy * Math.abs(wv.vy);   // cross-course push on the ball (N)
+    const need = Math.atan(F / (BALL_M * G));                    // rad, R2 side up when wind blows toward R2
+    tiltAct += (need - tiltAct) * Math.min(1, dt / 0.6);         // the robots react with a lag
+    // lag → ball slides a little off the seam, never more than 2 cm (the gripper is 10 cm out, ball radius 6.7 cm)
+    const target = level >= 3 ? Math.max(-0.02, Math.min(0.02, 0.25 * (need - tiltAct))) : 0;
+    ballOff += (target - ballOff) * Math.min(1, dt * 3);
+    for (const p of P) {
+      p.x += wv.vx * dt * 0.25; p.y += wv.vy * dt * 0.25;
+      if (p.x > COURSE.len) p.x -= COURSE.len; if (p.x < 0) p.x += COURSE.len;
+      if (p.y > 0.66) p.y -= 1.32; if (p.y < -0.66) p.y += 1.32;
+    }
+    return { x, y: trayY, wind: wv, goal, gap: gapAt(t), stagger: stagger(t), heading: heading(t, goal), fold: fold(t), tilt: Math.max(-1, Math.min(1, tiltAct / 0.2)), tiltRad: tiltAct, ballOff, F, need };
+  }
+
+  function render(state) {
+    drawTop(state); drawSide(state);
+    const sp = Math.hypot(state.wind.vx, state.wind.vy);
+    document.getElementById("sWind").textContent = sp > 0.01 ? `${sp.toFixed(1)} m/s` : "none";
+    document.getElementById("sForce").textContent = `${(Math.abs(state.F) * 1000).toFixed(0)} mN`;
+    document.getElementById("sTilt").textContent = `${Math.abs(state.need * 180 / Math.PI).toFixed(1)}° / ${Math.abs(state.tiltRad * 180 / Math.PI).toFixed(1)}°`;
+    document.getElementById("sGap").textContent = `${(state.gap * 1000).toFixed(1)} mm`;
+    document.getElementById("sStag").textContent = `${(state.stagger * 100).toFixed(1)} cm`;
+    document.getElementById("sFold").textContent = `${(state.fold * 180 / Math.PI).toFixed(1)}°`;
+    document.getElementById("sHead").textContent = `${(state.heading * 180 / Math.PI).toFixed(0)}°`;
+    document.getElementById("sGoal").textContent = level === 5 ? `${(state.goal * 100).toFixed(0)} cm` : "fixed";
+  }
+
+  function frame(now) {
+    if (last == null) last = now;
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (playing) t += dt;
+    render(step(playing ? dt : 0));
+    requestAnimationFrame(frame);
+  }
+
+  function setLevel(l) {
+    level = l;
+    document.querySelectorAll(".levels button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.l === l)));
+    document.getElementById("desc").textContent = DESC[l];
+    tiltAct = 0; ballOff = 0; trayY = 0; t = reduce && !playing ? 5 : 0;
+  }
+  document.querySelectorAll(".levels button").forEach(b => b.addEventListener("click", () => setLevel(+b.dataset.l)));
+  const playBtn = document.getElementById("play");
+  playBtn.addEventListener("click", () => { playing = !playing; playBtn.textContent = playing ? "Pause" : "Play"; });
+  if (reduce) { playing = false; playBtn.textContent = "Play"; }
+  readColors();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", readColors);
+  new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  setLevel(3);
+  if (reduce) t = 5;
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

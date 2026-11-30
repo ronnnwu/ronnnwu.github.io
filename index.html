@@ -1,364 +1,181 @@
-<!DOCTYPE html>
-<html>
-
+<!doctype html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Ron Wu — Graduate Notes</title>
-  <link href='https://fonts.googleapis.com/css?family=Open+Sans:400,300,600,700' rel='stylesheet' type='text/css'>
-  <link rel='stylesheet prefetch'
-    href='https://ajax.googleapis.com/ajax/libs/angular_material/1.0.0/angular-material.min.css'>
-  <style>
-    html * {
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-    }
-
-
-    .panel {
-      font-family: "Open Sans", sans-serif;
-      background-color: #e7e7e7;
-      margin-bottom: 30px;
-    }
-
-    #header {
-      color: #ffffff;
-      text-align: center;
-      font-family: "Open Sans", sans-serif;
-      font-size: 2.1rem;
-      font-weight: 300;
-    }
-
-    .sidebar {
-      float: left;
-      text-transform: capitalize;
-    }
-
-    .sidebar h3 {
-      margin-bottom: 0px;
-    }
-
-    .sidebar ul {
-      margin-top: 3px;
-      margin-bottom: 0;
-    }
-
-    .sidebar .sortoptions {
-      list-style: none;
-      padding-left: 0px;
-    }
-
-    .note-card {
-      position: relative;
-      min-width: 200px;
-      max-width: 200px;
-      height: 200px;
-      margin: 20px;
-      padding: 20px;
-      text-align: center;
-      background-color: #fff;
-    }
-
-    a {
-      text-decoration: none;
-      color: #000000;
-    }
-
-    #notecard:hover {
-      opacity: .85;
-    }
-
-    .note-card.ng-enter,
-    .note-card.ng-leave {
-      -webkit-transition: 100ms cubic-bezier(0.250, 0.250, 0.750, 0.750) all;
-      -moz-transition: 100ms cubic-bezier(0.250, 0.250, 0.750, 0.750) all;
-      -ms-transition: 100ms cubic-bezier(0.250, 0.250, 0.750, 0.750) all;
-      -o-transition: 100ms cubic-bezier(0.250, 0.250, 0.750, 0.750) all;
-      transition: 100ms cubic-bezier(0.250, 0.250, 0.750, 0.750) all;
-      position: relative;
-      display: block;
-    }
-
-    .note-card.ng-enter.note-card.ng-enter-active,
-    .note-card.ng-leave {
-      opacity: 1;
-      top: 0;
-      height: 30px;
-    }
-
-    .note-card.ng-leave.note-card.ng-leave-active,
-    .note-card.ng-enter {
-      opacity: 0;
-      top: -50px;
-      height: 0px;
-    }
-
-
-    .cf:before,
-    .cf:after {
-      content: " ";
-      /* 1 */
-      display: table;
-      /* 2 */
-    }
-
-    .cf:after {
-      clear: both;
-    }
-
-    /**
-      * For IE 6/7 only
-      * Include this rule to trigger hasLayout and contain floats.
-      */
-    .cf {
-      *zoom: 1;
-    }
-
-    body {
-      margin: 0;
-      padding: 0;
-    }
-
-    .m-header {
-      padding: 8.5em 8.5em 4.25em;
-      position: relative;
-    }
-
-    .m-page {
-      background-color: #eceff1;
-      color: #263238;
-      padding: 30px 30px 900px;
-    }
-
-    .m-detail-layout {
-      padding-left: 270px;
-    }
-
-    .m-detail-layout .m-aside {
-      position: absolute;
-      left: 0;
-      width: 270px;
-      background-color: #e91e63;
-    }
-
-
-    /*
- * Keyframes
- */
-
-    @-webkit-keyframes fadeIn {
-      0% {
-        opacity: 0;
-      }
-
-      100% {
-        opacity: 1;
-      }
-    }
-
-    @keyframes fadeIn {
-      0% {
-        opacity: 0;
-      }
-
-      100% {
-        opacity: 1;
-      }
-    }
-
-    @-webkit-keyframes fadeInUp {
-      0% {
-        opacity: 0;
-        -webkit-transform: translate3d(0, 100%, 0);
-        transform: translate3d(0, 100%, 0);
-      }
-
-      100% {
-        opacity: 1;
-        -webkit-transform: none;
-        transform: none;
-      }
-    }
-
-    @keyframes fadeInUp {
-
-      0% {
-        opacity: 0;
-        -webkit-transform: translate3d(0, 100%, 0);
-        -ms-transform: translate3d(0, 100%, 0);
-        transform: translate3d(0, 100%, 0);
-      }
-
-      100% {
-        opacity: 1;
-        -webkit-transform: none;
-        -ms-transform: none;
-        transform: none;
-      }
-    }
-
-
-    @-webkit-keyframes fadeInRight {
-
-      0% {
-        opacity: 0;
-        -webkit-transform: translate3d(100%, 0, 0);
-        transform: translate3d(100%, 0, 0);
-      }
-
-      100% {
-        opacity: 1;
-        -webkit-transform: none;
-        transform: none;
-      }
-    }
-
-    @keyframes fadeInRight {
-
-      0% {
-        opacity: 0;
-        -webkit-transform: translate3d(100%, 0, 0);
-        -ms-transform: translate3d(100%, 0, 0);
-        transform: translate3d(100%, 0, 0);
-      }
-
-      100% {
-        opacity: 1;
-        -webkit-transform: none;
-        -ms-transform: none;
-        transform: none;
-      }
-    }
-
-
-
-    /*
- * CSS Page Transitions
- * Don't forget to add vendor prefixes!
- */
-
-    /** Basic styles for an animated element */
-    .m-scene .scene_element {
-
-      -webkit-animation-duration: 1s;
-      animation-duration: 1s;
-      -webkit-animation-fill-mode: both;
-      animation-fill-mode: both;
-
-      transition-timing-function: ease-in;
-      -webkit-transition-timing-function: ease-in;
-
-    }
-
-    /** An element that fades in */
-    .m-scene .scene_element--fadein {
-      -webkit-animation-name: fadeIn;
-      animation-name: fadeIn;
-    }
-
-    /** An element that fades in and slides up */
-    .m-scene .scene_element--fadeinup {
-      -webkit-animation-name: fadeInUp;
-      animation-name: fadeInUp;
-    }
-
-    /** An element that fades in and slides from the right */
-    .m-scene .scene_element--fadeinright {
-      -webkit-animation-name: fadeInRight;
-      animation-name: fadeInRight;
-    }
-
-    /** Reverse "exit" animations */
-
-    .m-scene .scene_element--delayed {
-      -webkit-animation-delay: 0.5s;
-      animation-delay: 0.5s;
-    }
-
-    .m-scene.is-exiting .scene_element {
-      -webkit-animation-direction: alternate-reverse;
-      animation-direction: alternate-reverse;
-      -webkit-animation-name: fadeIn;
-      animation-name: fadeIn;
-    }
-
-    .m-scene.is-exiting .scene_element--delayed {
-      -webkit-animation-delay: 0s;
-      animation-delay: 0s;
-    }
-
-    .m-scene.is-exiting .scene_element--noexiting {
-      -webkit-animation-direction: alternate-reverse;
-      animation-direction: alternate-reverse;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ron Wu</title>
+<meta name="description" content="Ron Wu: ML and data infrastructure engineer moving into robotics. Robot project, work highlights, and graduate notes in mathematics, physics and computer science.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+:root {
+  --bg: #f3f8f9; --panel: #ffffff; --ink: #10262e; --muted: #557079; --line: #d3e3e7;
+  --accent: #0d7c9a; --chip: #e5f1f4;
+  --math: #6a4fd6; --phys: #d2453a; --cs: #0d7c9a; --fin: #1f9d55;
+  --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #0b1a1f; --panel: #10252c; --ink: #e4f1f4; --muted: #8fb0b9; --line: #1f3d46; --accent: #4cc3e0; --chip: #163640; --math: #a08cf0; --phys: #f07a6e; --cs: #4cc3e0; --fin: #4fd08a; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --bg: #0b1a1f; --panel: #10252c; --ink: #e4f1f4; --muted: #8fb0b9; --line: #1f3d46; --accent: #4cc3e0; --chip: #163640; --math: #a08cf0; --phys: #f07a6e; --cs: #4cc3e0; --fin: #4fd08a; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
+a { color: var(--accent); }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
+header.hero { padding: 56px 0 28px; }
+.hero h1 { font-size: clamp(2.2rem, 6vw, 3.4rem); line-height: 1.05; }
+.hero .role { font-size: clamp(1.05rem, 2.4vw, 1.3rem); margin: 10px 0 0; max-width: 60ch; }
+.hero .links { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { font: 500 0.9rem var(--font-body); text-decoration: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; }
+.pill:hover { border-color: var(--accent); }
+nav.top { display: flex; gap: 18px; padding: 16px 0 0; font-size: 0.92rem; }
+nav.top a { text-decoration: none; color: var(--muted); }
+nav.top a:hover { color: var(--accent); }
+section { padding: 26px 0; }
+.label { font: 600 0.78rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px; }
+.feature { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px; align-items: center; }
+.feature video { width: 100%; display: block; border-radius: 10px; aspect-ratio: 16 / 9; background: #0b1a1f; }
+.feature h2 { font-size: clamp(1.4rem, 3vw, 1.8rem); }
+.feature p { margin: 8px 0 0; color: var(--muted); }
+.feature ul { margin: 10px 0 0; padding-left: 18px; }
+.feature li { margin: 3px 0; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.btn { display: inline-block; margin-top: 14px; font: 600 0.95rem var(--font-body); text-decoration: none; color: var(--bg); background: var(--accent); border-radius: 10px; padding: 9px 16px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+.card h3 { font-size: 1.05rem; }
+.card .where { font: 500 0.8rem var(--font-mono); color: var(--accent); margin: 0 0 6px; }
+.card p { margin: 6px 0 0; font-size: 0.93rem; color: var(--muted); }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+.filters button { font: 500 0.88rem var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 13px; cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.filters button:focus-visible, .filters input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.filters input { font: 0.92rem var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; min-width: 0; flex: 1 1 200px; max-width: 320px; }
+.notes { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.note { display: flex; flex-direction: column; gap: 6px; text-decoration: none; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--c, var(--accent)); border-radius: 12px; padding: 12px 14px; min-height: 96px; }
+.note:hover { border-color: var(--c, var(--accent)); }
+.note .subj { font: 500 0.72rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--c, var(--accent)); }
+.note .ttl { font-weight: 500; line-height: 1.35; }
+.note .fmt { font: 0.75rem var(--font-mono); color: var(--muted); margin-top: auto; }
+.count { font-size: 0.88rem; color: var(--muted); }
+footer { padding: 30px 0 40px; color: var(--muted); font-size: 0.85rem; }
+@media (max-width: 760px) { .feature { grid-template-columns: 1fr; } header.hero { padding-top: 36px; } }
+</style>
 </head>
-
 <body>
+<div class="wrap">
+  <nav class="top" aria-label="Sections">
+    <a href="#robot">Robotics</a><a href="#work">Work</a><a href="#notes">Notes</a>
+  </nav>
 
-
-  <div ng-app='angularDemo' ng-cloak id="main" class="m-scene">
-
-    <div class="scene_element scene_element--fadein">
-      <md-toolbar layout-padding style="background-color: #262f3b">
-        <h2 id="header">Ron Wu — Graduate Notes<br>
-          <span style="font-size: 0.4em; font-weight: 300; opacity: 0.8;">Mathematics · Physics · Computer Science — 23 documents</span>
-        </h2>
-      </md-toolbar>
+  <header class="hero">
+    <h1>Ron Wu</h1>
+    <p class="role">ML and data infrastructure engineer, moving into robotics. I put models into reliable production: inference, feedback pipelines, experimentation and monitoring. Background in mathematics and physics (NYU Courant, Columbia).</p>
+    <div class="links">
+      <a class="pill" href="https://www.linkedin.com/in/ronnnwu">LinkedIn</a>
+      <a class="pill" href="https://github.com/ronnnwu">GitHub</a>
+      <a class="pill" href="robot/">Robot project</a>
+      <a class="pill" href="#notes">Graduate notes</a>
     </div>
+  </header>
 
-    <div class="scene_element scene_element--fadeinup panel" ng-controller="angularController as ctrl" layout="row"
-      layout-xs="column">
-      <div class="sidebar" flex="22" layout-padding>
-        <div ng-repeat="filter in Filters">
-          <h3 class="sort">{{filter.name}}</h3>
-          <ul class="sortoptions">
-            <li ng-repeat="option in filter.options">
-              <input type="checkbox" ng-model="option.IsIncluded" ng-checked="option.IsIncluded"> {{option.value}}
-              <span>({{option.count}})</span>
-            </li>
-          </ul>
-        </div>
-        </br>
-        <md-button class="md-raised md-primary" style="background-color: #262f3b"
-          ng-click="ctrl.toggleAll($event, false)">Reset</md-button>
-      </div>
-      <div flex>
-        <div layout="raw" layout-wrap>
-
-          <md-card ng-repeat="myfile in Notes | dynamicFilter:Filters:this" class="note-card">
-            <a id="notecard" href=pdf/{{myfile.link}} target="_blank">
-              <span style="display: block; height:170px; padding-top: 18px;">
-                <small style="position: absolute; top: 8px; left: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: #9e9e9e; font-size: 0.55rem;">{{myfile.properties[0].name}}</small>
-                {{myfile.name}}
-                <br>
-                <br>
-                <small>{{myfile.completeness}} </small>
-              </span>
-            </a>
-          </md-card>
-
-        </div>
+  <section id="robot">
+    <p class="label">Robotics project</p>
+    <div class="feature">
+      <video src="robot/cocarry_on.mp4" muted loop playsinline autoplay preload="metadata" aria-label="MuJoCo simulation: two Franka Panda arms carry a ball on a two-board tray through gusty wind"></video>
+      <div>
+        <h2>Robot Dream Team: two arms, one tray, gusty wind</h2>
+        <p>Two Franka Panda arms on rails each grip one board; together the boards form a tray, and a ball rides on the seam while the wind gusts. Built in MuJoCo.</p>
+        <ul>
+          <li>Full-pose Jacobian IK and a PID + feed-forward tilt controller</li>
+          <li>Ball held within <span class="mono">1.7 cm</span> of the seam for <span class="mono">14 s</span>; a flat tray loses it in <span class="mono">1.8 s</span></li>
+          <li>A 5-level benchmark with per-step rule checks, toward multi-agent RL</li>
+        </ul>
+        <a class="btn" href="robot/">See the project →</a>
       </div>
     </div>
-  </div>
+  </section>
 
-  <footer style="text-align: center; padding: 20px; font-family: 'Open Sans', sans-serif; font-size: 0.8rem; color: #757575;">
-    &copy; 2026 Ron Wu. All rights reserved.
-  </footer>
+  <section id="work">
+    <p class="label">Work highlights</p>
+    <div class="cards">
+      <div class="card">
+        <p class="where">Capital One · 2022 – present</p>
+        <h3>Bandits in production</h3>
+        <p>Integrated three decision engines (an in-house contextual Thompson-sampling bandit and two commercial platforms) into email delivery for 37 live experiments; model-assigned customers converted 17% higher than randomized holdouts.</p>
+      </div>
+      <div class="card">
+        <p class="where">Capital One</p>
+        <h3>Monitoring live experiments</h3>
+        <p>Built the engineering for end-to-end monitoring: execution dashboards, model-performance reports and alerts. The pilot caught 15 major issues.</p>
+      </div>
+      <div class="card">
+        <p class="where">Capital One</p>
+        <h3>A GenAI template agent</h3>
+        <p>Built the proof of concept alone and took it to production with the team: a Claude agent drafts email templates and checks them against policy with rules, an LLM judge and RAG.</p>
+      </div>
+      <div class="card">
+        <p class="where">Wayfair · 2020 – 2021</p>
+        <h3>Product matching at scale</h3>
+        <p>Inference and routing for competitor price matching, with human review of model-scored pairs and an active-learning loop back into training.</p>
+      </div>
+    </div>
+  </section>
 
-  <script src='https://ajax.googleapis.com/ajax/libs/angularjs/1.4.8/angular.min.js'></script>
-  <script src='https://ajax.googleapis.com/ajax/libs/angularjs/1.4.8/angular-animate.min.js'></script>
-  <script src='https://ajax.googleapis.com/ajax/libs/angularjs/1.4.8/angular-aria.min.js'></script>
-  <script src='https://ajax.googleapis.com/ajax/libs/angular_material/1.0.0/angular-material.min.js'></script>
-  <script src='https://cdnjs.cloudflare.com/ajax/libs/lodash.js/2.4.1/lodash.js'></script>
-  <script src="js/note_lib.js"></script>
-  <script src="js/note_index.js"></script>
+  <section id="notes">
+    <p class="label">Graduate notes</p>
+    <p style="margin:0 0 14px; max-width:70ch">Notes I wrote while studying mathematics, physics and computer science. They are study notes, not reviewed publications.</p>
+    <div class="filters" role="group" aria-label="Filter notes by subject">
+      <button data-s="All" aria-pressed="true">All</button>
+      <button data-s="Mathematics" aria-pressed="false">Mathematics</button>
+      <button data-s="Physics" aria-pressed="false">Physics</button>
+      <button data-s="Computer Science" aria-pressed="false">Computer Science</button>
+      <button data-s="Finance" aria-pressed="false">Finance</button>
+      <input id="q" type="search" placeholder="Search titles" aria-label="Search note titles">
+      <span class="count" id="count"></span>
+    </div>
+    <div class="notes" id="list"></div>
+  </section>
 
-  <script src='https://cdnjs.cloudflare.com/ajax/libs/jquery/2.1.3/jquery.min.js'></script>
-  <script src='js/jquery.smoothstate.js'></script>
-  <script src="js/index.js"></script>
+  <footer>© 2026 Ron Wu</footer>
+</div>
 
+<script src="js/note_lib.js"></script>
+<script>
+(() => {
+  const SUBJ = { math: ["Mathematics", "--math"], phys: ["Physics", "--phys"], cs: ["Computer Science", "--cs"], finance: ["Finance", "--fin"] };
+  const items = (window.notes || []).map(n => {
+    const [name, color] = SUBJ[n.link.split("/")[0]] || ["Other", "--accent"];
+    const topic = (n.properties && n.properties[0] && n.properties[0].value) || "";
+    const fmt = n.link.endsWith(".pdf") ? "PDF" : "Notebook";
+    return { title: n.name, href: "pdf/" + n.link, subject: name, color, topic, fmt };
+  });
+  const list = document.getElementById("list"), count = document.getElementById("count"), q = document.getElementById("q");
+  let subject = "All";
+  function render() {
+    const term = q.value.trim().toLowerCase();
+    const shown = items.filter(it => (subject === "All" || it.subject === subject) && (!term || it.title.toLowerCase().includes(term)));
+    list.replaceChildren(...shown.map(it => {
+      const a = document.createElement("a");
+      a.className = "note"; a.href = it.href; a.target = "_blank"; a.rel = "noopener";
+      a.style.setProperty("--c", `var(${it.color})`);
+      const s = document.createElement("span"); s.className = "subj"; s.textContent = it.subject + (it.topic ? " · " + it.topic : "");
+      const t = document.createElement("span"); t.className = "ttl"; t.textContent = it.title;
+      const f = document.createElement("span"); f.className = "fmt"; f.textContent = it.fmt;
+      a.append(s, t, f); return a;
+    }));
+    count.textContent = `${shown.length} of ${items.length}`;
+  }
+  document.querySelectorAll(".filters button").forEach(b => b.addEventListener("click", () => {
+    subject = b.dataset.s;
+    document.querySelectorAll(".filters button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    render();
+  }));
+  q.addEventListener("input", render);
+  render();
+})();
+</script>
 </body>
-
 </html>
