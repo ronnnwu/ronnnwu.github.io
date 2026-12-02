@@ -28,7 +28,7 @@ body { background: var(--bg); color: var(--ink); font-family: var(--font-body); 
 h1, h2 { font-family: var(--font-display); margin: 0; text-wrap: balance; }
 h1 { font-size: clamp(1.7rem, 4.2vw, 2.4rem); }
 h2 { font-size: 0.8rem; font-family: var(--font-body); font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
-.sub { color: var(--muted); max-width: 70ch; margin: 6px 0 0; }
+.sub { color: var(--muted); margin: 6px 0 0; }
 .levels { display: flex; flex-wrap: wrap; gap: 8px; }
 .levels button { font: 500 0.9rem var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line);
   border-radius: 999px; padding: 7px 14px; cursor: pointer; display: flex; gap: 8px; align-items: baseline; }
@@ -58,13 +58,13 @@ canvas { width: 100%; display: block; border-radius: 8px; }
 .curve .l-ippo { fill: none; stroke: var(--ball); stroke-width: 1.8; stroke-linejoin: round; }
 .curve .l-cen { fill: none; stroke: var(--robot); stroke-width: 1.8; stroke-linejoin: round; stroke-dasharray: 2 3; }
 .curve .ppo { fill: none; stroke: var(--accent); stroke-width: 2.2; stroke-linejoin: round; }
-.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; color: var(--ink); font-size: 0.95rem; max-width: 95ch; }
+.steps { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; color: var(--ink); font-size: 0.95rem; }
 .steps i { color: var(--muted); font-style: normal; font-family: var(--font-mono); font-size: 0.82rem; }
 .hyp { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
 .hyp th, .hyp td { text-align: left; vertical-align: top; padding: 7px 8px; border-bottom: 1px solid var(--line); }
 .hyp th { font-weight: 600; color: var(--muted); font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; }
 .hyp td:first-child { font-family: var(--font-mono); color: var(--accent); white-space: nowrap; }
-.hyp .yes { color: #1f9d55; } .hyp .no { color: var(--goal); }
+.hyp .yes { color: #1f9d55; } .hyp .no { color: var(--goal); } .hyp .mixed { color: #b7791f; }
 .hyp-wrap { overflow-x: auto; }
 .ichart { position: relative; }
 .curve-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 4px; }
@@ -144,15 +144,16 @@ canvas { width: 100%; display: block; border-radius: 8px; }
 
   <div class="panel">
     <h2>Overview · the question and how the experiments build up</h2>
-    <p class="sub" style="max-width:none"><b>Question.</b> Two robots each control only their own half of a shared object. Can they carry it together through disturbances, and what does it take: learning, communication, or physics?</p>
-    <p class="sub" style="max-width:none"><b>How it builds up.</b> One thing gets harder at a time, and every step is measured against a hand-written controller on the same test episodes, with the same reward and the same rules (ball touches only the boards; seam gap ≤ 5 mm; fold ≤ 5°).</p>
+    <p class="sub"><b>Question.</b> Two robots each control only their own half of a shared object. Can they carry it together through disturbances, and what does it take: learning, communication, or physics?</p>
+    <p class="sub"><b>How it builds up.</b> One thing gets harder at a time, and every step is measured against a hand-written controller on the same test episodes, with the same reward and the same rules (ball touches only the boards; seam gap ≤ 5 mm; fold ≤ 5°).</p>
     <ol class="steps">
       <li><b>Stage 1, one robot, one board, small ball.</b> Learn balancing alone first: a hand-written PD controller (1a), then a learned PPO policy (1b).</li>
-      <li><b>Stage 2, two robots, two boards, big ball on the seam.</b> Add the cooperation part: each robot tilts only its own board, and the two must agree or the seam opens. Hand-written controller (2a), then learning (2b), then a hidden wind sensor (2c).</li>
+      <li><b>Stage 2, two robots, two boards, big ball on the seam.</b> Add the cooperation part: each robot tilts only its own board, and the two must agree or the seam opens. Hand-written controller (2a), then learning (2b), then a hidden wind sensor (2c), then what each robot needs to know (2d).</li>
+      <li><b>Stage 3, a captain.</b> An LLM reads a short briefing and makes the one high-level call per mission (which strategy to trust); the controllers do the physics.</li>
       <li><b>Difficulty levels inside each stage</b> (simulation): 1 calm · 2 steady wind · 3 gusty, turning wind · 4 gusts plus sudden route jolts · 5 level 4 with the wind sensor hidden. The animation above illustrates the benchmark idea; the five simulation levels are the ones evaluated below.</li>
       <li><b>Evaluation.</b> 50 fresh episodes per controller and level, never used in training. Measured: how often the ball stays on for the full 10 s, how far it drifts from the aim point, and what ended each failure.</li>
     </ol>
-    <p class="sub" style="max-width:none"><b>Hypotheses and results</b></p>
+    <p class="sub"><b>Hypotheses and results</b></p>
     <div class="hyp-wrap"><table class="hyp">
       <thead><tr><th>#</th><th>Hypothesis</th><th>Experiment</th><th>Result</th></tr></thead>
       <tbody>
@@ -161,6 +162,9 @@ canvas { width: 100%; display: block; border-radius: 8px; }
         <tr><td>H3</td><td>The difficulty in H2 is communication between the robots.</td><td>Control: one policy that sees and moves both robots (perfect communication)</td><td class="no">Rejected: it failed too (1 / 10); the bottleneck is the lean into the wind</td></tr>
         <tr><td>H4</td><td>Learning on top of a physics-based controller succeeds where learning from scratch fails.</td><td>Residual RL on the hand-written controller, 50 test episodes</td><td class="yes">Supported: 50 / 50 kept, drift cut by about a third</td></tr>
         <tr><td>H5</td><td>A hidden wind can be recovered from the ball's own motion.</td><td>Stage 2c: estimate F/m = (7/5)·a + g·s, sensor off, 50 test episodes</td><td class="yes">Supported: 50 / 50 kept, vs 0 / 50 for the sensor-based controller</td></tr>
+        <tr><td>H6</td><td>With touch alone the robots fall out of step; a short intent message restores coordination.</td><td>Stage 2d: each robot feels only its own board (touch), with or without a 2-number message (its next tilt), 30 test episodes</td><td class="yes">Supported: on gusts, touch only 8–9 / 30 kept (boards fold apart); touch + message 28–29 / 30; full state 30 / 30</td></tr>
+        <tr><td>H7</td><td>With partial information a leader emerges, and the lead switches when the wind turns.</td><td>Stage 2d: lead-lag between the two robots' tilts, touch only</td><td class="mixed">Partly: a leader appears (every calm episode, about a third on gusts) and it is the robot that feels the ball (40 of 51); it rarely switches with the wind (3 of 15)</td></tr>
+        <tr><td>H8</td><td>An LLM "captain" that reads a short briefing can make the high-level call (which strategy, given a possibly faulty sensor) as well as a hand-written rule.</td><td>Stage 3: 40 missions with the wind sensor working, dead, biased or noisy; Gemini picks one of 4 strategies after a 2 s probe</td><td class="mixed">Partly: 37 / 40 kept, better than trusting the sensor (12 / 40) or choosing at random (25 / 40), but below a two-line rule (38 / 40, tighter drift); every loss was a biased sensor it trusted because the readings were highly correlated</td></tr>
       </tbody>
     </table></div>
   </div>
@@ -341,12 +345,45 @@ canvas { width: 100%; display: block; border-radius: 8px; }
   </div>
   <p class="note">The smoothing matters: estimating acceleration from velocity amplifies noise, and too much smoothing lags the gusts. Averaging over about 20 steps (0.2 s) worked; over 3 steps it lost every ball. Here a few lines of physics (state estimation) beat a network asked to infer the wind from history. A small learned correction on top of the estimator (residual RL, allowed 10% of the tilt range, seeing the estimate) keeps all 50 balls and trims the drift from 0.87 to 0.77 cm.</p>
 
+  <div>
+    <h2>Stage 2d · what each robot needs to know</h2>
+    <p class="sub">So far both robots saw the ball the same way (a shared camera). Here each robot only feels its own board: whether the ball presses on it, how hard and where. The ball on the seam usually rests on one board, so one robot feels it and the other feels nothing and keeps its last reading. Three conditions, the same PD rule and wind lean in each, 30 test episodes per level:</p>
+  </div>
+  <div class="panel">
+    <h2>Ball kept, out of 30 episodes</h2>
+    <dl class="stats">
+      <dt>Touch only: calm / gusts / gusts + jolts</dt><dd>23 &nbsp;·&nbsp; 8 &nbsp;·&nbsp; 9</dd>
+      <dt>Touch + intent message (each robot sends the tilt it is about to make; both move halfway toward each other's plan)</dt><dd>30 &nbsp;·&nbsp; 29 &nbsp;·&nbsp; 28</dd>
+      <dt>Full state (shared camera)</dt><dd>30 &nbsp;·&nbsp; 30 &nbsp;·&nbsp; 30</dd>
+    </dl>
+  </div>
+  <p class="note">With touch alone almost every failure is a fold: the two robots hold different ideas of where the ball is, tilt differently, and bend the tray apart. Two numbers per step of communication close nearly the whole gap. Roles: under touch only, one robot moves first (about 190 ms ahead in calm air), and in 40 of the 51 episodes with a leader it is the robot that currently feels the ball. The lead rarely switches when the wind turns (3 of 15 episodes): who leads follows who has the information, not where the wind comes from.</p>
+
+  <div>
+    <h2>Stage 3 · a captain for the team: an LLM makes the high-level call</h2>
+    <p class="sub">The controllers handle the physics; a "captain" makes one decision per mission. In each of 40 missions the wind sensor is secretly working, dead, biased (reads 2 m/s off) or noisy. For the first 2 s the robots use the safe strategy (wind estimated from the ball) while both readings are recorded. The captain then gets a short text briefing (the two readings' means, spreads and correlation, and how far apart they are) and picks one of four strategies for the remaining 8 s: A hand-written on the sensor, B estimated wind, C residual RL on the sensor (the most precise when the sensor is right), D residual RL on the estimate. The LLM is Gemini (3.5 Flash-Lite), asked once per mission.</p>
+  </div>
+  <div class="panel">
+    <h2>Captains over 40 missions</h2>
+    <dl class="stats">
+      <dt>Always trust the sensor (A / C)</dt><dd>12 / 40 &nbsp;·&nbsp; 12 / 40</dd>
+      <dt>Always ignore the sensor (B / D)</dt><dd>40 / 40, 0.84 cm &nbsp;·&nbsp; 38 / 40, 0.75 cm</dd>
+      <dt>Random choice</dt><dd>25 / 40</dd>
+      <dt>Rule: trust the sensor only if it agrees with the ball (two lines of code)</dt><dd>38 / 40, 0.69 cm</dd>
+      <dt>LLM captain (Gemini)</dt><dd>37 / 40, 0.75 cm</dd>
+      <dt>Best possible choice in hindsight</dt><dd>40 / 40, 0.70 cm</dd>
+    </dl>
+  </div>
+  <p class="note">The LLM read dead and noisy sensors correctly every time (20 of 20) and explained its choices sensibly. All three balls it lost came from biased sensors: the readings moved in step with the ball's motion (correlation 0.86–0.99), and it concluded "the sensor is reliable", missing that they were offset by 0.8–1.7 m/s². Correlated is not the same as correct. It was also over-cautious, using the precise sensor strategy on only 4 of 10 working sensors. The rule's threshold was set from the same probe data, so it has a home advantage.</p>
+
   <div class="panel">
     <h2>Conclusions</h2>
     <ol class="steps">
       <li><b>Learning beats hand-tuning when the hard part is reacting.</b> One robot: PPO kept the ball in 49 / 50 gusty, jolting episodes vs 40 / 50 for the tuned PD controller, and 5× closer to the aim point (0.44 vs 2.16 cm). It also held up with the wind sensor hidden (49 / 50) without retraining.</li>
       <li><b>Two robots learning from scratch did not get there.</b> Independent PPO, a central-critic MAPPO, and even one policy that controls both robots all failed on gusts (at best 4 / 10). Since perfect communication failed too, the bottleneck was not coordination but the large lean into the wind that the big ball needs.</li>
       <li><b>Physics first, learning on top, works.</b> Residual RL (the hand-written controller plus a small learned correction) kept 50 / 50 and cut the drift by about a third. With the wind sensor hidden, a few lines of rolling-ball physics recovered the wind from the ball's own motion: 50 / 50, where a network given the last 8 observations managed 1 / 10.</li>
+      <li><b>Information beats intelligence for coordination.</b> When each robot only feels its own board, a 2-number intent message lifts success on gusts from about 30% to over 90%. The robot that feels the ball naturally takes the lead.</li>
+      <li><b>An LLM is a reasonable captain, not a better one.</b> Reading a text briefing, it chose well enough to beat fixed and random choices (37 / 40), but a two-line rule did slightly better, and its errors were physics-reasoning errors (it took correlated readings for correct ones).</li>
       <li><b>Small details decided whether anything learned at all:</b> PPO's default exploration noise dropped the ball in 0.25 s (starting it 7× smaller fixed it), and the observer's smoothing window made the difference between 50 / 50 and 0 / 50.</li>
     </ol>
     <p class="note">Scope: simulation only, with an idealized grip (each board fixed between the fingers) and one training run per method.</p>
