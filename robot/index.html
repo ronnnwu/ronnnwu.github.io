@@ -103,10 +103,19 @@ canvas { width: 100%; display: block; border-radius: 8px; }
   <nav class="crumb" aria-label="Site"><a href="../">← Ron Wu</a><span class="sep">|</span><a href="../#work">Work</a><a href="../#talk">Award</a><a href="../#notes">Notes</a><span data-theme-slot style="margin-left:auto"></span></nav>
   <div>
     <p class="kicker">Robot Dream Team · cooperative multi-arm manipulation in MuJoCo</p>
-    <h1>Two robots, one tray: wind and a moving goal</h1>
-    <p class="sub">Each robot grips one kickboard. Together the two boards make a tray, and the ball sits on the seam. Rules: hands never touch the ball; the ball never touches the robots or the ground; the boards stay pressed together (gap under 5 mm, so the ball can't sit in a groove; one board may be a little ahead, and they may fold up to 5° along the seam); the tray may walk at an angle; carry it from A to the goal at B. Pick a level to see what changes.</p>
+    <h1>Two robots, one tray, gusty wind</h1>
+    <p class="sub">Each robot grips one kickboard. Together the two boards make a tray, and the ball sits on the seam. Rules: hands never touch the ball; the ball never touches the robots or the ground; the boards stay pressed together (gap under 5 mm, so the ball can't sit in a groove; one board may be a little ahead, and they may fold up to 5° along the seam); the tray may walk at an angle; carry it from A to B. The animation below shows the idea; the measured results are further down.</p>
   </div>
 
+  <div class="panel keyres">
+    <h2>Key results</h2>
+    <ol class="steps">
+      <li><b>Learning beats hand-tuning for one robot.</b> A small PPO policy kept the ball in 49 / 50 gusty, jolting test episodes, vs 40 / 50 for a tuned PD controller, and 5× closer to the aim point.</li>
+      <li><b>For two robots, physics first and learning on top.</b> Learning from scratch failed, even as one policy controlling both robots (so not a communication problem). Residual RL on a physics-based controller kept 50 / 50 and cut the drift by a third.</li>
+      <li><b>A hidden sensor recovered from physics.</b> With the wind sensor off, the wind estimated from the ball's own acceleration kept 50 / 50, where the sensor-based controller kept 0 / 50.</li>
+      <li><b>Two numbers of communication.</b> When each robot only feels its own board, a 2-number intent message per step lifts success on gusts from 8–9 / 30 to 28–29 / 30.</li>
+    </ol>
+  </div>
   <div class="levels" role="group" aria-label="Difficulty level">
     <button id="lv1" data-l="1"><b>L1</b>Slide on table</button>
     <button id="lv2" data-l="2"><b>L2</b>Lift and carry</button>

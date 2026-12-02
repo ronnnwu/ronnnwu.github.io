@@ -83,7 +83,7 @@ footer { padding: 30px 0 40px; color: var(--muted); font-size: 0.85rem; }
 
   <header class="hero">
     <h1>Ron Wu</h1>
-    <p class="role">ML and data infrastructure engineer. I put models into reliable production: inference, feedback pipelines, experimentation and monitoring. Background in mathematics and physics (NYU Courant, Columbia). Currently building a multi-arm robotics project in simulation.</p>
+    <p class="role">ML and data infrastructure engineer. I put models into reliable production: inference, feedback pipelines, experimentation and monitoring. Background in mathematics and physics (NYU Courant, Columbia). Recent project: two robot arms that learn to carry a ball together through wind, in simulation.</p>
     <div class="links">
       <a class="pill" href="https://www.linkedin.com/in/ronnnwu">LinkedIn</a>
       <a class="pill" href="https://github.com/ronnnwu">GitHub</a>
@@ -93,17 +93,16 @@ footer { padding: 30px 0 40px; color: var(--muted); font-size: 0.85rem; }
   </header>
 
   <section id="robot">
-    <p class="label">Current project</p>
+    <p class="label">Featured project</p>
     <div class="feature">
       <video src="robot/cocarry_on.mp4" muted loop playsinline autoplay preload="metadata" aria-label="MuJoCo simulation: two Franka Panda arms carry a ball on a two-board tray through gusty wind"></video>
       <div>
         <h2>Robot Dream Team: two arms, one tray, gusty wind</h2>
-        <p>Two Franka Panda arms on rails each grip one board; together the boards form a tray, and a ball rides on the seam while the wind gusts. Built in MuJoCo.</p>
+        <p>Two Franka Panda arms on rails each grip one board; together they carry a ball on the seam through gusty wind.</p>
         <ul>
-          <li>Full-pose Jacobian IK and a PID + feed-forward tilt controller</li>
-          <li>Ball held within <span class="mono">1.7 cm</span> of the seam for <span class="mono">14 s</span>; a flat tray loses it in <span class="mono">1.8 s</span></li>
-          <li>RL (PPO): one arm beats the hand-written controller under gusts and jolts, <span class="mono">49/50</span> vs <span class="mono">40/50</span> episodes</li>
-          <li>Two arms: residual RL keeps the ball <span class="mono">50/50</span> and about a third closer to the seam; a physics-based wind estimate handles a hidden wind sensor</li>
+          <li>MuJoCo, Jacobian IK and PID control; RL with PPO (Stable-Baselines3, PyTorch)</li>
+          <li>Built up step by step: one arm, then two, then hidden sensors and an LLM captain</li>
+          <li>Each step measured against a hand-written baseline</li>
         </ul>
         <a class="btn" href="robot/">See the project →</a>
       </div>
